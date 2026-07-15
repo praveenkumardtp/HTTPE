@@ -1,0 +1,117 @@
+Table users {
+  user_id uuid [pk]
+  full_name varchar
+  phone_e164 varchar [unique]
+  email varchar
+  kyc_status varchar
+  risk_tier varchar
+  status varchar
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table accounts {
+  account_id uuid [pk]
+  user_id uuid [not null]
+  account_type varchar
+  currency char(3)
+  available_balance numeric(18,4)
+  ledger_balance numeric(18,4)
+  version bigint
+  status varchar
+  tier varchar
+  shard_key int
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table transactions {
+  transaction_id uuid [pk]
+  idempotency_key varchar [unique]
+  transaction_type varchar
+  source_account_id uuid
+  destination_account_id uuid
+  amount numeric(18,4)
+  currency char(3)
+  status varchar
+  saga_id uuid
+  failure_reason varchar
+  metadata jsonb
+  created_at timestamptz
+  completed_at timestamptz
+}
+
+Table ledger_entries {
+  ledger_entry_id uuid [pk]
+  transaction_id uuid
+  account_id uuid
+  entry_type varchar
+  amount numeric(18,4)
+  currency char(3)
+  created_at timestamptz
+  reference_type varchar
+  reference_id uuid
+}
+
+Table transaction_events {
+  event_id uuid [pk]
+  transaction_id uuid
+  saga_id uuid
+  event_type varchar
+  from_state varchar
+  to_state varchar
+  event_payload jsonb
+  event_time timestamptz
+  producer_service varchar
+}
+
+Table fraud_rules {
+  rule_id uuid [pk]
+  rule_name varchar [unique]
+  rule_type varchar
+  threshold_value numeric(18,4)
+  window_seconds int
+  action varchar
+  enabled boolean
+  priority int
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table merchant_settlements {
+  settlement_id uuid [pk]
+  merchant_account_id uuid
+  settlement_window_start timestamptz
+  settlement_window_end timestamptz
+  gross_amount numeric(18,4)
+  fee_amount numeric(18,4)
+  net_amount numeric(18,4)
+  status varchar
+  batch_reference varchar [unique]
+  created_at timestamptz
+  completed_at timestamptz
+}
+
+Table notification_log {
+  notification_id uuid [pk]
+  transaction_id uuid
+  user_id uuid
+  channel varchar
+  destination varchar
+  delivery_status varchar
+  attempt_count int
+  next_retry_at timestamptz
+  payload jsonb
+  created_at timestamptz
+  delivered_at timestamptz
+}
+
+Ref: accounts.user_id > users.user_id
+Ref: transactions.source_account_id > accounts.account_id
+Ref: transactions.destination_account_id > accounts.account_id
+Ref: ledger_entries.transaction_id > transactions.transaction_id
+Ref: ledger_entries.account_id > accounts.account_id
+Ref: transaction_events.transaction_id > transactions.transaction_id
+Ref: merchant_settlements.merchant_account_id > accounts.account_id
+Ref: notification_log.transaction_id > transactions.transaction_id
+Ref: notification_log.user_id > users.user_id
